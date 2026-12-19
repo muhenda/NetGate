@@ -55,7 +55,7 @@ git push -u origin main      # password = a GitHub personal access token
 
 ## If the build fails
 
-The most likely trouble spot is `AdbManager.kt`, the only file that talks to the `libadb-android` library. Open the failed run, copy the red error lines and send them to me.
+The most likely trouble spot is `AdbManager.kt`, the only file that talks to the `libadb-android` library. find the way to fix it up.
 
 ## Project layout
 
