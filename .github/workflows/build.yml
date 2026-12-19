@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write   # needed to attach the APK to a GitHub Release
+  contents: write
 
 jobs:
   build:
@@ -38,17 +38,9 @@ jobs:
               gradle wrapper --gradle-version 8.9 --distribution-type bin
             else
               mkdir -p gradle/wrapper
-              curl -fsSL -o gradle/wrapper/gradle-wrapper.jar \
-                https://raw.githubusercontent.com/gradle/gradle/v8.9.0/gradle/wrapper/gradle-wrapper.jar
-              curl -fsSL -o gradlew \
-                https://raw.githubusercontent.com/gradle/gradle/v8.9.0/gradlew
-              cat <<'EOF' > gradle/wrapper/gradle-wrapper.properties
-              distributionBase=GRADLE_USER_HOME
-              distributionPath=wrapper/dists
-              distributionUrl=https\://services.gradle.org/distributions/gradle-8.9-bin.zip
-              zipStoreBase=GRADLE_USER_HOME
-              zipStorePath=wrapper/dists
-              EOF
+              curl -fsSL -o gradle/wrapper/gradle-wrapper.jar https://raw.githubusercontent.com/gradle/gradle/v8.9.0/gradle/wrapper/gradle-wrapper.jar
+              curl -fsSL -o gradlew https://raw.githubusercontent.com/gradle/gradle/v8.9.0/gradlew
+              printf 'distributionBase=GRADLE_USER_HOME\ndistributionPath=wrapper/dists\ndistributionUrl=https\\://services.gradle.org/distributions/gradle-8.9-bin.zip\nzipStoreBase=GRADLE_USER_HOME\nzipStorePath=wrapper/dists\n' > gradle/wrapper/gradle-wrapper.properties
             fi
           fi
           chmod +x ./gradlew
@@ -65,7 +57,6 @@ jobs:
           name: NetGate-apk
           path: "NetGate-${{ github.run_number }}.apk"
 
-      # A Release gives you a direct APK download link you can open on your phone.
       - name: Publish a GitHub Release with the APK
         if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
