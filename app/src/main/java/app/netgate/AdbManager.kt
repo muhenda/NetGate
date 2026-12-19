@@ -1,4 +1,4 @@
-package app.netgate
+﻿package app.netgate
 
 import android.content.Context
 import android.os.Build
@@ -96,34 +96,35 @@ class AdbManager private constructor(ctx: Context) : AbsAdbConnectionManager() {
         val publicKey = keyPair.public
         val privateKey = keyPair.private
 
-        val subject = "CN=NetGate"
+        val subject = X500Name("CN=NetGate")
         val algorithm = "SHA512withRSA"
         val notBefore = Date()
         val notAfter = Date(System.currentTimeMillis() + 10L * 365L * 24L * 3600L * 1000L)
+        val serial = BigInteger.valueOf(Random().nextInt().toLong() and Int.MAX_VALUE.toLong()).add(BigInteger.ONE)
 
-        val extensions = CertificateExtensions()
-        extensions.set(
-            "SubjectKeyIdentifier",
-            SubjectKeyIdentifierExtension(KeyIdentifier(publicKey).identifier)
+        val builder = JcaX509v3CertificateBuilder(
+            subject,
+            serial,
+            notBefore,
+            notAfter,
+            subject,
+            publicKey
         )
-        extensions.set("PrivateKeyUsage", PrivateKeyUsageExtension(notBefore, notAfter))
 
-        val name = X500Name(subject)
-        val info = X509CertInfo()
-        info.set("version", CertificateVersion(2))
-        info.set("serialNumber", CertificateSerialNumber(Random().nextInt() and Int.MAX_VALUE))
-        info.set("algorithmID", CertificateAlgorithmId(AlgorithmId.get(algorithm)))
-        info.set("subject", CertificateSubjectName(name))
-        info.set("key", CertificateX509Key(publicKey))
-        info.set("validity", CertificateValidity(notBefore, notAfter))
-        info.set("issuer", CertificateIssuerName(name))
-        info.set("extensions", extensions)
+        val extUtils = JcaX509ExtensionUtils()
+        builder.addExtension(
+            Extension.subjectKeyIdentifier,
+            false,
+            extUtils.createSubjectKeyIdentifier(publicKey)
+        )
 
-        val certificate = X509CertImpl(info)
-        certificate.sign(privateKey, algorithm)
+        val signer = JcaContentSignerBuilder(algorithm).build(privateKey)
+        val holder = builder.build(signer)
+        val certFactory = CertificateFactory.getInstance("X.509")
+        val certificate = certFactory.generateCertificate(ByteArrayInputStream(holder.encoded))
+
         return Pair(privateKey, certificate)
     }
-
     companion object {
         @Volatile
         private var inst: AdbManager? = null
@@ -194,3 +195,4 @@ object Adb {
         }
     }
 }
+

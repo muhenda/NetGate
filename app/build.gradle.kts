@@ -1,4 +1,4 @@
-plugins {
+﻿plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -62,6 +62,7 @@ android {
 }
 
 dependencies {
+    implementation("org.bouncycastle:bcpkix-jdk18on:1.79")
     // Wireless-debugging ADB client (runs shell commands from inside the app)
     implementation("com.github.MuntashirAkon:libadb-android:3.1.1")
     implementation("com.github.MuntashirAkon:sun-security-android:1.1")
@@ -76,3 +77,4 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
 }
+
