@@ -31,10 +31,30 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build debug APK
+      - name: Ensure Gradle Wrapper exists
         run: |
+          if [ ! -f "./gradlew" ]; then
+            if command -v gradle >/dev/null 2>&1; then
+              gradle wrapper --gradle-version 8.9 --distribution-type bin
+            else
+              mkdir -p gradle/wrapper
+              curl -fsSL -o gradle/wrapper/gradle-wrapper.jar \
+                https://raw.githubusercontent.com/gradle/gradle/v8.9.0/gradle/wrapper/gradle-wrapper.jar
+              curl -fsSL -o gradlew \
+                https://raw.githubusercontent.com/gradle/gradle/v8.9.0/gradlew
+              cat <<'EOF' > gradle/wrapper/gradle-wrapper.properties
+              distributionBase=GRADLE_USER_HOME
+              distributionPath=wrapper/dists
+              distributionUrl=https\://services.gradle.org/distributions/gradle-8.9-bin.zip
+              zipStoreBase=GRADLE_USER_HOME
+              zipStorePath=wrapper/dists
+              EOF
+            fi
+          fi
           chmod +x ./gradlew
-          ./gradlew assembleDebug --stacktrace
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --stacktrace
 
       - name: Name the APK
         run: cp app/build/outputs/apk/debug/app-debug.apk "NetGate-${{ github.run_number }}.apk"
