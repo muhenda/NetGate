@@ -23,10 +23,10 @@ jobs:
           java-version: "17"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Install SDK platform and build tools
-        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 35
+          build-tools: "35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -44,6 +44,33 @@ jobs:
             fi
           fi
           chmod +x ./gradlew
+
+      - name: Patch sun.security imports in AdbManager.kt & add Bouncy Castle
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          adb = Path("app/src/main/java/app/netgate/AdbManager.kt")
+          if adb.exists():
+              src = adb.read_text(encoding="utf-8")
+              # Strip sun.* imports that fail on Android Kotlin compiler
+              src = re.sub(r'^\s*import\s+sun\..*\n', '', src, flags=re.M)
+              adb.write_text(src, encoding="utf-8")
+
+          for gradle_file in [Path("app/build.gradle.kts"), Path("app/build.gradle")]:
+              if gradle_file.exists():
+                  text = gradle_file.read_text(encoding="utf-8")
+                  dep_kts = '    implementation("org.bouncycastle:bcpkix-jdk18on:1.79")'
+                  dep_gro = "    implementation 'org.bouncycastle:bcpkix-jdk18on:1.79'"
+                  if "bcpkix" not in text:
+                      if gradle_file.suffix == ".kts":
+                          text = re.sub(r'(dependencies\s*\{)', rf'\1\n{dep_kts}', text, count=1)
+                      else:
+                          text = re.sub(r'(dependencies\s*\{)', rf'\1\n{dep_gro}', text, count=1)
+                      gradle_file.write_text(text, encoding="utf-8")
+                  break
+          PY
 
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
